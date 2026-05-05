@@ -23,6 +23,9 @@ app.MapGet("/saudacao", () =>
 })
 .WithName("GetSaudacao");
 
+app.MapGet("/healthcheck", () => Results.Ok())
+    .WithName("Healthcheck");
+
 app.Run();
 
 internal record Saudacao(DateTime DataAtual, string Mensagem);
