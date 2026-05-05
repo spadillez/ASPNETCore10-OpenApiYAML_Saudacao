@@ -23,6 +23,15 @@ app.MapGet("/saudacao", () =>
 })
 .WithName("GetSaudacao");
 
+app.MapGet("/demonstracao", (decimal x, decimal y) =>
+{
+    var resultado = new Demonstracao(x, y, x - y);
+    app.Logger.LogInformation($"Gerado objeto: {JsonSerializer.Serialize(resultado)}");
+    return resultado;
+})
+.WithName("GetDemonstracao");
+
 app.Run();
 
 internal record Saudacao(DateTime DataAtual, string Mensagem);
+internal record Demonstracao(decimal X, decimal Y, decimal Diferenca);
