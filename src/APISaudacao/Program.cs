@@ -23,6 +23,14 @@ app.MapGet("/saudacao", () =>
 })
 .WithName("GetSaudacao");
 
+app.MapGet("/data-hora", () =>
+{
+    var currentDate = DateTime.Now;
+    return new DataHora(currentDate.ToString("yyyy-MM-dd"), currentDate.ToString("HH:mm:ss"));
+})
+.WithName("GetDataHora");
+
 app.Run();
 
 internal record Saudacao(DateTime DataAtual, string Mensagem);
+internal record DataHora(string DiaHoje, string HoraAtual);
