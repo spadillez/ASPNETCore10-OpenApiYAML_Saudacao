@@ -3,6 +3,7 @@ using System.Text.Json;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddHttpClient();
 
 var app = builder.Build();
 
@@ -30,7 +31,57 @@ app.MapGet("/data-hora", () =>
 })
 .WithName("GetDataHora");
 
+app.MapGet("/filme", async (string descricao, IHttpClientFactory httpClientFactory, IConfiguration configuration, CancellationToken cancellationToken) =>
+{
+    if (string.IsNullOrWhiteSpace(descricao))
+    {
+        return Results.BadRequest(new { erro = "Informe o parâmetro 'descricao' com um texto descritivo do filme." });
+    }
+
+    var apiKey = configuration["Omdb:ApiKey"] ?? Environment.GetEnvironmentVariable("OMDB_API_KEY");
+    if (string.IsNullOrWhiteSpace(apiKey))
+    {
+        return Results.Problem("Chave da API OMDb não configurada. Configure 'Omdb:ApiKey' ou a variável de ambiente 'OMDB_API_KEY'.", statusCode: StatusCodes.Status500InternalServerError);
+    }
+
+    var client = httpClientFactory.CreateClient();
+    var requestUrl = $"https://www.omdbapi.com/?apikey={Uri.EscapeDataString(apiKey)}&type=movie&s={Uri.EscapeDataString(descricao)}";
+
+    var response = await client.GetAsync(requestUrl, cancellationToken);
+    if (!response.IsSuccessStatusCode)
+    {
+        return Results.Problem("Falha ao consultar serviço de filmes.", statusCode: StatusCodes.Status502BadGateway);
+    }
+
+    var omdbResponse = await response.Content.ReadFromJsonAsync<OmdbSearchResponse>(cancellationToken);
+
+    if (omdbResponse?.Response?.Equals("True", StringComparison.OrdinalIgnoreCase) != true ||
+        omdbResponse.Search is null ||
+        omdbResponse.Search.Length == 0)
+    {
+        return Results.NotFound(new { mensagem = "Nenhum filme encontrado para a descrição informada." });
+    }
+
+    var filme = omdbResponse.Search[0];
+    return Results.Ok(new FilmeSugerido(filme.Title, filme.Year, filme.ImdbID));
+})
+.WithName("GetFilmePorDescricao");
+
 app.Run();
 
 internal record Saudacao(DateTime DataAtual, string Mensagem);
 internal record DataHora(string DiaHoje, string HoraAtual);
+internal record FilmeSugerido(string Nome, string Ano, string ImdbId);
+
+internal sealed class OmdbSearchResponse
+{
+    public OmdbSearchItem[]? Search { get; set; }
+    public string? Response { get; set; }
+}
+
+internal sealed class OmdbSearchItem
+{
+    public string Title { get; set; } = string.Empty;
+    public string Year { get; set; } = string.Empty;
+    public string ImdbID { get; set; } = string.Empty;
+}
