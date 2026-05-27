@@ -30,7 +30,14 @@ app.MapGet("/data-hora", () =>
 })
 .WithName("GetDataHora");
 
+app.MapGet("/conta-matematica", (double valor1, double valor2) =>
+{
+    return new ContaMatematica(valor1, valor2, valor1 + valor2);
+})
+.WithName("GetContaMatematica");
+
 app.Run();
 
 internal record Saudacao(DateTime DataAtual, string Mensagem);
 internal record DataHora(string DiaHoje, string HoraAtual);
+internal record ContaMatematica(double Valor1, double Valor2, double Resultado);
