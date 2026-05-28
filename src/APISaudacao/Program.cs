@@ -47,13 +47,29 @@ app.MapGet("/filme", async (string descricao, IHttpClientFactory httpClientFacto
     var client = httpClientFactory.CreateClient();
     var requestUrl = $"https://www.omdbapi.com/?apikey={Uri.EscapeDataString(apiKey)}&type=movie&s={Uri.EscapeDataString(descricao)}";
 
-    var response = await client.GetAsync(requestUrl, cancellationToken);
-    if (!response.IsSuccessStatusCode)
+    OmdbSearchResponse? omdbResponse;
+    try
     {
-        return Results.Problem("Falha ao consultar serviço de filmes.", statusCode: StatusCodes.Status502BadGateway);
-    }
+        var response = await client.GetAsync(requestUrl, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            return Results.Problem("Falha ao consultar serviço de filmes.", statusCode: StatusCodes.Status502BadGateway);
+        }
 
-    var omdbResponse = await response.Content.ReadFromJsonAsync<OmdbSearchResponse>(cancellationToken);
+        omdbResponse = await response.Content.ReadFromJsonAsync<OmdbSearchResponse>(cancellationToken);
+    }
+    catch (HttpRequestException)
+    {
+        return Results.Problem("Falha de comunicação ao consultar serviço de filmes.", statusCode: StatusCodes.Status502BadGateway);
+    }
+    catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+    {
+        return Results.Problem("Tempo esgotado ao consultar serviço de filmes.", statusCode: StatusCodes.Status504GatewayTimeout);
+    }
+    catch (JsonException)
+    {
+        return Results.Problem("Resposta inválida ao consultar serviço de filmes.", statusCode: StatusCodes.Status502BadGateway);
+    }
 
     if (omdbResponse?.Response?.Equals("True", StringComparison.OrdinalIgnoreCase) != true ||
         omdbResponse.Search is null ||
