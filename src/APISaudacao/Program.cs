@@ -1,3 +1,7 @@
+// API mínima de saudação e utilidades, construída com ASP.NET Core.
+// Expõe endpoints para saudação contextual, data/hora atual e sugestão de filme via OMDb.
+// O endpoint principal é GET /saudacao, que retorna a data atual e uma mensagem amigável.
+// Também disponibiliza documentação OpenAPI no ambiente de desenvolvimento.
 using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
