@@ -1,3 +1,7 @@
+// API mínima de saudação com endpoints utilitários de data/hora e sugestão de filme.
+// O endpoint principal é GET /saudacao, que retorna a data atual
+// junto de uma mensagem contextual baseada no dia da semana.
+// Também expõe GET /data-hora e GET /filme para consultas auxiliares.
 using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
