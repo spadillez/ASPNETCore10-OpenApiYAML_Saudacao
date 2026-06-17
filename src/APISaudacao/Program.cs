@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Net;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,7 +39,7 @@ app.MapGet("/filme", async (string descricao, IHttpClientFactory httpClientFacto
         return Results.BadRequest(new { erro = "Informe o parâmetro 'descricao' com um texto descritivo do filme." });
     }
 
-    var apiKey = configuration["Omdb:ApiKey"] ?? Environment.GetEnvironmentVariable("OMDB_API_KEY");
+    var apiKey = (configuration["Omdb:ApiKey"] ?? Environment.GetEnvironmentVariable("OMDB_API_KEY"))?.Trim();
     if (string.IsNullOrWhiteSpace(apiKey))
     {
         return Results.Problem("Chave da API OMDb não configurada. Configure 'Omdb:ApiKey' ou a variável de ambiente 'OMDB_API_KEY'.", statusCode: StatusCodes.Status500InternalServerError);
@@ -48,9 +49,14 @@ app.MapGet("/filme", async (string descricao, IHttpClientFactory httpClientFacto
     var requestUrl = $"https://www.omdbapi.com/?apikey={Uri.EscapeDataString(apiKey)}&type=movie&s={Uri.EscapeDataString(descricao)}";
 
     var response = await client.GetAsync(requestUrl, cancellationToken);
+    if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+    {
+        return Results.Problem("Chave da API OMDb inválida ou sem permissão.", statusCode: StatusCodes.Status500InternalServerError);
+    }
+
     if (!response.IsSuccessStatusCode)
     {
-        return Results.Problem("Falha ao consultar serviço de filmes.", statusCode: StatusCodes.Status502BadGateway);
+        return Results.Problem("Falha ao consultar serviço de filmes.", statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 
     var omdbResponse = await response.Content.ReadFromJsonAsync<OmdbSearchResponse>(cancellationToken);
