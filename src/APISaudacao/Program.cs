@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
@@ -19,7 +17,7 @@ app.MapGet("/saudacao", () =>
     string mensagem = (currentDate.DayOfWeek == DayOfWeek.Saturday ||
         currentDate.DayOfWeek == DayOfWeek.Sunday) ? "Bom final de semana!" : "Seguimos na luta!";
     var saudacao = new Saudacao(currentDate, mensagem);
-    app.Logger.LogInformation($"Gerado objeto: {JsonSerializer.Serialize(saudacao)}");
+    app.Logger.LogInformation("Gerado objeto DataAtual={DataAtual} Mensagem={Mensagem}", saudacao.DataAtual, saudacao.Mensagem);
     return saudacao;
 })
 .WithName("GetSaudacao");
