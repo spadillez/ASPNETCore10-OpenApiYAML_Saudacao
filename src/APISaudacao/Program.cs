@@ -31,6 +31,12 @@ app.MapGet("/data-hora", () =>
 })
 .WithName("GetDataHora");
 
+app.MapGet("/api/health", () =>
+{
+    return Results.Ok(new { status = "Healthy" });
+})
+.WithName("GetHealth");
+
 app.MapGet("/filme", async (string descricao, IHttpClientFactory httpClientFactory, IConfiguration configuration, CancellationToken cancellationToken) =>
 {
     if (string.IsNullOrWhiteSpace(descricao))
