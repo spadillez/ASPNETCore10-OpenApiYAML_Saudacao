@@ -47,13 +47,25 @@ app.MapGet("/filme", async (string descricao, IHttpClientFactory httpClientFacto
     var client = httpClientFactory.CreateClient();
     var requestUrl = $"https://www.omdbapi.com/?apikey={Uri.EscapeDataString(apiKey)}&type=movie&s={Uri.EscapeDataString(descricao)}";
 
-    var response = await client.GetAsync(requestUrl, cancellationToken);
-    if (!response.IsSuccessStatusCode)
+    OmdbSearchResponse? omdbResponse;
+    try
+    {
+        var response = await client.GetAsync(requestUrl, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            return Results.Problem("Falha ao consultar serviço de filmes.", statusCode: StatusCodes.Status502BadGateway);
+        }
+
+        omdbResponse = await response.Content.ReadFromJsonAsync<OmdbSearchResponse>(cancellationToken);
+    }
+    catch (HttpRequestException)
     {
         return Results.Problem("Falha ao consultar serviço de filmes.", statusCode: StatusCodes.Status502BadGateway);
     }
-
-    var omdbResponse = await response.Content.ReadFromJsonAsync<OmdbSearchResponse>(cancellationToken);
+    catch (JsonException)
+    {
+        return Results.Problem("Resposta inválida do serviço de filmes.", statusCode: StatusCodes.Status502BadGateway);
+    }
 
     if (omdbResponse?.Response?.Equals("True", StringComparison.OrdinalIgnoreCase) != true ||
         omdbResponse.Search is null ||
