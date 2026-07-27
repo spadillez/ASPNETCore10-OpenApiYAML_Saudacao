@@ -31,7 +31,7 @@ app.MapGet("/data-hora", () =>
 })
 .WithName("GetDataHora");
 
-app.MapGet("/filme", async (string descricao, IHttpClientFactory httpClientFactory, IConfiguration configuration, CancellationToken cancellationToken) =>
+app.MapGet("/filme", async (string? descricao, IHttpClientFactory httpClientFactory, IConfiguration configuration, CancellationToken cancellationToken) =>
 {
     if (string.IsNullOrWhiteSpace(descricao))
     {
